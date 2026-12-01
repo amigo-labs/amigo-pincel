@@ -13,7 +13,7 @@ depends_on: [comfyui-runpod, comfyui-install]
 
 `comfyui-runpod` gives Pincel a RunPod setup: a generation endpoint, a downloader endpoint and a network volume with the models. This spec lets the user put catalog models onto that volume and take them off again, through jobs on the downloader endpoint (as in the owner's project `daniel-rck/h3nry`).
 
-The catalog of `comfyui-install` gains stronger models (owner 2026-12-01): two SDXL fine-tunes, Flux.1 dev, SD 3.5 Large and Qwen-Image; Flux.1 schnell is already in it. Every catalog entry, for the local install and for RunPod alike, shows what the model is good at (owner 2026-12-01). Some sources need a Hugging Face login; Pincel keeps the user's Hugging Face token in the system keychain; the local install downloads gated packages with it, and for RunPod it is sent only with the download job that needs it. Qwen-Image consists of separate files (diffusion model, text encoder, VAE), so the built-in workflows gain a variant for such models.
+The catalog of `comfyui-install` gains stronger models (owner 2026-12-01): two SDXL fine-tunes, Flux.1 dev, SD 3.5 Large and Qwen-Image; Flux.1 schnell is already in it. A pixel-art LoRA for Flux.1 dev and one for Qwen-Image join the existing Pixel Art XL for SDXL, so Pixel mode (`comfyui-generate-pixel`) can use the stronger models too. Every catalog entry, for the local install and for RunPod alike, shows what the model is good at (owner 2026-12-01). Some sources need a Hugging Face login; Pincel keeps the user's Hugging Face token in the system keychain; the local install downloads gated packages with it, and for RunPod it is sent only with the download job that needs it. Qwen-Image consists of separate files (diffusion model, text encoder, VAE), so the built-in workflows gain a variant for such models.
 
 ## Terms
 
@@ -33,6 +33,7 @@ The catalog of `comfyui-install` gains stronger models (owner 2026-12-01): two S
 
 - New catalog packages: Juggernaut XL, RealVisXL (SDXL fine-tunes), Flux.1 dev (fp8, one file), SD 3.5 Large (fp8, one file), Qwen-Image (fp8, separate files)
 - Strengths, size, license and minimum VRAM / memory for every catalog package, in the local install wizard and the RunPod model list
+- Pixel-art LoRAs for Flux.1 dev and for Qwen-Image, offered only with their base model
 - Model families SD 3.5 and Qwen-Image for the Generate panel (generation size, negative prompt)
 - A built-in workflow variant for models made of separate files, with ComfyUI core nodes only
 - A Hugging Face token in the system keychain for gated packages
@@ -44,7 +45,8 @@ The catalog of `comfyui-install` gains stronger models (owner 2026-12-01): two S
 - Instruction-based editing models (Flux.1 Kontext, Qwen-Image-Edit) — because they need their own working mode in the panel; backlog
 - FLUX.2 dev, HiDream, Chroma — because the owner chose Qwen-Image as the only additional model besides the four named (2026-12-01)
 - Models by arbitrary URL (Civitai, Hugging Face links as in h3nry's LoRA manager) — because every package is pinned by URL and SHA-256 (Decision Log 2026-11-06); a later spec can add it
-- New LoRAs for the new families — because the owner asked for stronger base models; the catalog keeps its one SDXL pixel-art LoRA
+- Further LoRAs beyond the two pixel-art LoRAs — because the owner chose those two (2026-12-01)
+- LoRAs from Civitai by link — because the owner keeps the fixed catalog with pinned SHA-256 (2026-12-01); a Civitai file joins only if its URL can be pinned and downloads without a login
 - Uploading models from the user's computer — because the downloader fetches from the source directly, which is faster than an upload from a home connection
 
 ## Acceptance criteria
@@ -67,14 +69,16 @@ The catalog of `comfyui-install` gains stronger models (owner 2026-12-01): two S
 - [ ] AC-16 (always): The model families SD 3.5 and Qwen-Image have a native size for the generation size of `comfyui-generate` (SD 3.5: 1024², Qwen-Image: 1328²), and the negative prompt stays enabled for both.
 - [ ] AC-17 (error): If only some files of a separate-file package are on the server or the volume, then the model is not offered for generation, and the server dialog (local or RunPod) names the missing files.
 - [ ] AC-18 (always): Strengths, the token field, the change's states and all errors are translated in English and German; model names are not translated.
+- [ ] AC-21 (always): The catalog lists a pixel-art LoRA for Flux.1 dev and one for Qwen-Image with strengths "Pixel art"; selecting either for installation selects its base model, deselecting the base model deselects it, and the Generate panel offers each only while its base model is the chosen model.
+- [ ] AC-22 (event): When the user generates with Qwen-Image and its pixel-art LoRA, then the LoRA applies with the chosen LoRA strength as it does for single-file models (`comfyui-generate` AC-03).
 - [ ] AC-20 (event): When the app is ended while a change runs, then the change goes on on RunPod, and the next time the dialog opens it shows that change's progress or result.
 - [ ] AC-19 (state, manual: needs a RunPod account and a Hugging Face account): Adding Flux.1 dev and Qwen-Image to an empty volume ends with both in the model list as verified; on the 48 GB tier, "a sign that says PINCEL" with Qwen-Image shows the word PINCEL legibly in at least one of four variants.
 
 ## Technical notes
 
-- **Catalog entries.** Pinned like `comfyui-install` (license name and URL, minimum VRAM / memory), plus `strengths` (message keys), `gated` and a list of files, each with URL, size, SHA-256 and model folder (`checkpoints`, `diffusion_models`, `text_encoders`, `vae`, `loras`). Strengths: SD 1.5 "Fast", "Low VRAM"; SDXL base "Versatile"; Flux.1 schnell "Fast", "Prompt following"; Juggernaut XL "Photorealism", "People"; RealVisXL "Photorealism", "Portraits"; Flux.1 dev "Detail", "Prompt following"; SD 3.5 Large "Composition", "Styles"; Qwen-Image "Text in images", "Prompt following"; the pixel-art LoRA "Pixel art".
+- **Catalog entries.** Pinned like `comfyui-install` (license name and URL, minimum VRAM / memory), plus `strengths` (message keys), `gated` and a list of files, each with URL, size, SHA-256 and model folder (`checkpoints`, `diffusion_models`, `text_encoders`, `vae`, `loras`). Strengths: SD 1.5 "Fast", "Low VRAM"; SDXL base "Versatile"; Flux.1 schnell "Fast", "Prompt following"; Juggernaut XL "Photorealism", "People"; RealVisXL "Photorealism", "Portraits"; Flux.1 dev "Detail", "Prompt following"; SD 3.5 Large "Composition", "Styles"; Qwen-Image "Text in images", "Prompt following"; each pixel-art LoRA "Pixel art".
 - **Downloader jobs** (added to `comfyui-runpod`'s downloader image, after h3nry's `downloader/handler.py`): `{"download": [{file, folder, url, sha256}], "remove": [{file, folder}], "hf_token"}` — `wget -c` into `<file>.part`, SHA-256 check, rename, a `<file>.sha256` marker; progress through `progress_update`; an exclusive lock file on the volume (`flock`) makes AC-12 hold across computers. The token travels only in the job input and is never written to the volume or the log. Execution timeout 7200 s.
-- **Separate-file workflow.** The model's diffusion model, text encoder and VAE loaders (`UNETLoader`, `CLIPLoader`, `VAELoader`) and the sampling nodes of ComfyUI's own example workflow for the model, all core nodes, in place of `CheckpointLoaderSimple`.
+- **Separate-file workflow.** The model's diffusion model, text encoder and VAE loaders (`UNETLoader`, `CLIPLoader`, `VAELoader`) and the sampling nodes of ComfyUI's own example workflow for the model, all core nodes, in place of `CheckpointLoaderSimple`; a LoRA on such a model goes through `LoraLoaderModelOnly`.
 - **Tests.** Rust tests against a mock RunPod API and a mock downloader; the downloader's handler tested in the CI job that builds its image; the catalog table checked like `comfyui-install`'s; Playwright against the mocked Tauri bridge; AC-19 manual.
 
 ## Edge cases
@@ -96,6 +100,7 @@ The catalog of `comfyui-install` gains stronger models (owner 2026-12-01): two S
 | Assumption | Reason | Risk |
 | ---------- | ------ | ---- |
 | Juggernaut XL and RealVisXL as the SDXL fine-tunes | Widely used photorealistic SDXL fine-tunes that run where SDXL runs | Their licenses and whether their source needs a login are checked when pinning; one that needs a login is marked gated, one whose license forbids use through Pincel's catalog is replaced |
+| The two pixel-art LoRAs are chosen when pinning | Several exist for each base model; the pick needs a license that allows use through Pincel, a source on Hugging Face (or a pinnable Civitai URL) without login, and a test render | If none qualifies for a base model, that LoRA is left out and the spec revised |
 | SD 3.5 Large's native size is 1024² | Stability AI trained and documents it at one megapixel | none known |
 | Flux.1 dev and SD 3.5 Large as single fp8 files (Comfy-Org builds with text encoders included) | They load with `CheckpointLoaderSimple` like the existing packages and fit 24 GB | Slightly lower quality than full precision; if no such build is pinnable, they become separate-file packages |
 | Qwen-Image needs 24 GB at least, 48 GB recommended | The fp8 diffusion model is about 20 GB; ComfyUI moves the text encoder out of GPU memory after encoding | It may run out of memory on 24 GB; the AC-19 check uses 48 GB |
@@ -130,10 +135,13 @@ The catalog of `comfyui-install` gains stronger models (owner 2026-12-01): two S
 | AC-18 |      | open   |        |
 | AC-19 |      | open   |        |
 | AC-20 |      | open   |        |
+| AC-21 |      | open   |        |
+| AC-22 |      | open   |        |
 
 ## Decisions
 
 - 2026-12-01: Models reach the volume through jobs on the downloader endpoint (h3nry's approach), not a temporary pod — owner: no pod lifecycle and no orphaned pods.
 - 2026-12-01: New catalog packages: SDXL fine-tunes, Flux.1 dev, SD 3.5 Large, Qwen-Image — owner, after reviewing the open models and their licenses.
 - 2026-12-01: Every catalog package shows its strengths, locally and on RunPod — owner: the user picks a model by what it is good at.
+- 2026-12-01: Pixel-art LoRAs for Flux.1 dev and Qwen-Image; no Civitai links, fixed catalog only — owner.
 - 2026-12-01: The Hugging Face token lives in the keychain and goes only into the download job that needs it — owner: it is stored on no RunPod resource.
